@@ -1,0 +1,208 @@
+---
+title: "Boot Entries"
+description: Defining boot entries and sub-entries in limine.conf, with all protocol-specific options.
+---
+
+Menu entries tell Limine what operating systems or kernels to offer at boot. Each entry starts with a `/`-prefixed title line, followed by local options that describe how to boot it.
+
+## Entry format
+
+A menu entry begins with a line starting with `/` followed by the entry title. All local options that appear after it — until the next entry begins or the file ends — belong to that entry.
+
+```text limine.conf
+/Arch Linux
+  protocol: linux
+  path: boot():/vmlinuz-linux
+  module_path: boot():/initramfs-linux.img
+  cmdline: root=/dev/sda2 rw quiet
+```
+
+### Sub-entries and directories
+
+An entry becomes a **directory** when one or more sub-entries follow directly beneath it. Sub-entries use two or more `/` characters — each extra `/` represents one level deeper in the hierarchy.
+
+Prepending `+` between the slashes and the title causes the directory to be **expanded by default** in the menu (not collapsed).
+
+```text limine.conf
+/Linux Systems
+  //Arch Linux
+    protocol: linux
+    path: boot():/arch/vmlinuz
+    module_path: boot():/arch/initramfs.img
+    cmdline: root=/dev/sda2 rw
+
+  //+Ubuntu (expanded by default)
+    protocol: linux
+    path: boot():/ubuntu/vmlinuz
+    module_path: boot():/ubuntu/initrd.img
+    cmdline: root=/dev/sdb1 rw quiet
+```
+
+<Note>
+A `comment` option may appear between the directory entry line and the first sub-entry line without preventing the entry from becoming a directory.
+</Note>
+
+---
+
+## Common options (all protocols)
+
+These local options work the same regardless of which boot protocol is used.
+
+<ParamField path="comment" type="string">
+  An optional description string shown in the boot menu when the entry is selected.
+</ParamField>
+
+<ParamField path="protocol" type="string" required>
+  The boot protocol used to load the kernel or executable. Valid values: `linux`, `limine`, `multiboot` (or `multiboot1`), `multiboot2`, `efi`, `efi_boot_entry`, `bios`.
+
+  <Note>
+    `uefi` and `efi_chainload` are aliases of `efi`. `bios_chainload` is an alias of `bios`. BIOS chainload entries are hidden when booting via UEFI, and vice-versa.
+  </Note>
+</ParamField>
+
+<ParamField path="cmdline" type="string">
+  The command line string passed to the kernel or executable. Can be omitted. `kernel_cmdline` is an accepted alias.
+</ParamField>
+
+---
+
+## Linux protocol
+
+<ParamField path="path" type="path" required>
+  Path to the kernel image. `kernel_path` is an accepted alias.
+</ParamField>
+
+<ParamField path="module_path" type="path">
+  Path to a module such as an initramfs. This option can be specified multiple times to load multiple modules.
+</ParamField>
+
+<ParamField path="resolution" type="string">
+  Framebuffer resolution in `<width>x<height>x<bpp>` format (e.g. `1920x1080x32`). If the requested resolution is unavailable, Limine picks another automatically. Omitting `<bpp>` defaults to 32.
+</ParamField>
+
+<ParamField path="textmode" type="string">
+  If set to `yes`, prefer text mode. BIOS only.
+</ParamField>
+
+<ParamField path="dtb_path" type="path">
+  Path to a device tree blob to pass to the kernel, overriding the firmware-provided DTB and the `global_dtb` setting.
+</ParamField>
+
+---
+
+## Limine protocol
+
+<ParamField path="path" type="path" required>
+  Path to the executable. `kernel_path` is an accepted alias.
+</ParamField>
+
+<ParamField path="module_path" type="path">
+  Path to a module. Can be specified multiple times for multiple modules.
+</ParamField>
+
+<ParamField path="module_string" type="string">
+  A string associated with a module. Can be specified multiple times; each value applies to the module described by the last `module_path` specified. `module_cmdline` is an accepted alias.
+</ParamField>
+
+<ParamField path="resolution" type="string">
+  Framebuffer resolution in `<width>x<height>x<bpp>` format. Omitting `<bpp>` defaults to 32.
+</ParamField>
+
+<ParamField path="kaslr" type="string" default="no">
+  If set to `yes`, enables kernel address space layout randomisation (KASLR) for relocatable executables. Disabled by default.
+</ParamField>
+
+<ParamField path="randomise_hhdm_base" type="string">
+  If set to `yes`, randomises the base address of the higher-half direct map. Defaults to `yes` when KASLR is supported and enabled, otherwise `no`. `randomize_hhdm_base` is an accepted alias.
+</ParamField>
+
+<ParamField path="max_paging_mode" type="string">
+  Limits the maximum paging mode. Accepted values depend on architecture:
+  - x86-64 and aarch64: `4level`, `5level`
+  - riscv64: `sv39`, `sv48`, `sv57`
+  - loongarch64: `4level`
+</ParamField>
+
+<ParamField path="min_paging_mode" type="string">
+  Limits the minimum paging mode. Accepts the same values as `max_paging_mode`.
+</ParamField>
+
+<ParamField path="paging_mode" type="string">
+  Equivalent to setting both `max_paging_mode` and `min_paging_mode` to the same value.
+</ParamField>
+
+<ParamField path="dtb_path" type="path">
+  Path to a device tree blob to pass to the executable, overriding the firmware-provided DTB and the `global_dtb` setting.
+</ParamField>
+
+---
+
+## Multiboot 1 and Multiboot 2 protocols
+
+Use `protocol: multiboot` or `protocol: multiboot1` for Multiboot 1, and `protocol: multiboot2` for Multiboot 2.
+
+<ParamField path="path" type="path" required>
+  Path to the executable. `kernel_path` is an accepted alias.
+</ParamField>
+
+<ParamField path="module_path" type="path">
+  Path to a module. Can be specified multiple times for multiple modules.
+</ParamField>
+
+<ParamField path="module_string" type="string">
+  A string passed to a module. Can be specified multiple times; each value applies to the module described by the last `module_path` specified.
+</ParamField>
+
+<ParamField path="resolution" type="string">
+  Framebuffer resolution in `<width>x<height>x<bpp>` format. This *overrides* any resolution the executable itself requests. Omitting `<bpp>` defaults to 32. Only applies if the executable requests a graphical framebuffer.
+</ParamField>
+
+<ParamField path="textmode" type="string">
+  If set to `yes`, prefer text mode. BIOS only.
+</ParamField>
+
+---
+
+## EFI chainload protocol
+
+Use `protocol: efi`. `uefi` and `efi_chainload` are accepted aliases.
+
+<ParamField path="path" type="path" required>
+  Path to the EFI application to chainload. `image_path` is an accepted alias.
+</ParamField>
+
+<ParamField path="resolution" type="string">
+  Framebuffer resolution in `<width>x<height>x<bpp>` format. Omitting `<bpp>` defaults to 32.
+</ParamField>
+
+---
+
+## EFI boot entry protocol
+
+Use `protocol: efi_boot_entry`. This protocol reboots into a named EFI boot entry rather than directly loading an image.
+
+<ParamField path="entry" type="string" required>
+  The name of the EFI boot entry to reboot into.
+</ParamField>
+
+---
+
+## BIOS chainload protocol
+
+Use `protocol: bios`. `bios_chainload` is an accepted alias. These entries are hidden when booting via UEFI.
+
+<ParamField path="drive" type="number">
+  The 1-based drive index to chainload. If omitted, the boot drive is assumed.
+</ParamField>
+
+<ParamField path="partition" type="number">
+  The 1-based partition index to chainload. If omitted or set to `0`, chainloads the drive (MBR). Partition values of 5 or higher select MBR logical partitions.
+</ParamField>
+
+<ParamField path="mbr_id" type="string">
+  Optional. A 32-bit hex MBR ID used to identify the drive containing the volume to chainload. Overrides `drive` if present, but does not override `partition`.
+</ParamField>
+
+<ParamField path="gpt_uuid" type="string">
+  Optional. A GPT GUID used to identify the drive containing the volume to chainload. Overrides both `drive` and `mbr_id` if present, but does not override `partition`. `gpt_guid` is an accepted alias.
+</ParamField>

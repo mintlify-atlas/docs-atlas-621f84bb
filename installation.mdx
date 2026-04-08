@@ -1,0 +1,99 @@
+---
+title: "Installation"
+description: "Install Limine using a pre-built binary release or build it from source."
+---
+
+## Option 1: Binary release (recommended)
+
+Pre-built binaries are distributed for every point release via `-binary` branches and tags in the Limine GitHub repository. This is the simplest way to get started.
+
+To clone the latest binary release of the `v11.x` branch:
+
+```bash
+git clone https://github.com/Limine-Bootloader/Limine.git --branch=v11.x-binary --depth=1
+```
+
+To clone a specific point release (for example `v11.2.1`):
+
+```bash
+git clone https://github.com/Limine-Bootloader/Limine.git --branch=v11.2.1-binary --depth=1
+```
+
+After cloning, if you need to rebuild host utilities (such as the `limine` CLI tool), run:
+
+```bash
+make
+```
+
+<Note>
+  Host utility binaries are provided for Windows in the binary release. Rebuilding is only necessary on other platforms if the included binaries do not work for your system.
+</Note>
+
+---
+
+## Option 2: Build from source
+
+### Prerequisites
+
+The following tools must be installed before building Limine:
+
+- Common UNIX tools (`coreutils`)
+- `GNU make`
+- `grep`, `sed`, `find`, `awk`
+- `gzip`
+- `nasm`
+- `mtools` _(optional — required to build `limine-uefi-cd.bin`)_
+- `gcc` or `llvm/clang` (with the respective binutils)
+
+### Build steps
+
+<Steps>
+  <Step title="Run ./bootstrap (repository clones only)">
+    If you cloned from the Git repository rather than downloading a release tarball, run `./bootstrap` first. This downloads the necessary dependencies and generates the `configure` script.
+
+    ```bash
+    ./bootstrap
+    ```
+
+    <Note>
+      `./bootstrap` requires **GNU autoconf**. If you are using a release tarball from the [releases page](https://github.com/Limine-Bootloader/Limine/releases), skip this step and run `./configure` directly.
+    </Note>
+  </Step>
+  <Step title="Run ./configure">
+    Configure the build for your system. By default, no Limine ports are enabled — you must explicitly enable them.
+
+    ```bash
+    ./configure
+    ```
+
+    To see all available options, including how to enable ports for specific architectures and firmware targets:
+
+    ```bash
+    ./configure --help
+    ```
+
+    <Note>
+      `./configure` accepts environment variables and flags that control the build. Run `./configure --help` to see the full list of options before proceeding.
+    </Note>
+
+    Limine supports both in-tree and out-of-tree builds. To perform an out-of-tree build, run `./configure` from the directory where you want the build output to be placed.
+  </Step>
+  <Step title="Build Limine">
+    Compile Limine by running:
+
+    ```bash
+    make
+    ```
+
+    On systems where `make` refers to a non-GNU implementation, use `gmake` instead.
+  </Step>
+  <Step title="Install Limine">
+    Install Limine's files to the system. By default, this installs to `/usr/local` (into `share/`, `include/`, and `bin/` subdirectories).
+
+    ```bash
+    make install
+    ```
+
+    To install to a different prefix, pass `--prefix` to `./configure`. See `./configure --help` for details.
+  </Step>
+</Steps>

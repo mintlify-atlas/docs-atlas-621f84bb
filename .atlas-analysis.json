@@ -1,0 +1,84 @@
+{
+  "projectType": "infrastructure",
+  "projectName": "Limine",
+  "projectDescription": "A modern, portable, multiprotocol bootloader and boot manager supporting BIOS and UEFI across x86, ARM, RISC-V, and LoongArch architectures.",
+  "theme": "aspen",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/uefi",
+              "deployment/bios",
+              "deployment/iso",
+              "deployment/pxe"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/global-options",
+              "configuration/boot-entries",
+              "configuration/paths-macros"
+            ]
+          },
+          {
+            "group": "Boot Protocols",
+            "pages": [
+              "protocols/limine",
+              "protocols/linux",
+              "protocols/multiboot",
+              "protocols/chainload"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/cli",
+              "reference/secure-boot",
+              "reference/architectures",
+              "reference/faq"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-architecture support: x86/x86-64, aarch64, riscv64, loongarch64",
+    "BIOS and UEFI firmware support",
+    "Multiple boot protocols: Limine, Linux, Multiboot 1 & 2, Chainloading",
+    "MBR and GPT partitioning scheme support",
+    "PXE network boot for both BIOS and UEFI",
+    "UEFI Secure Boot with config hash enrollment",
+    "Built-in graphical boot menu with wallpaper support",
+    "BLAKE2B file integrity verification",
+    "Hybrid ISO creation support",
+    "KASLR and HHDM randomization for Limine protocol"
+  ],
+  "publicApiSurface": [
+    "limine bios-install <device> [GPT partition index]",
+    "limine enroll-config <EFI executable> <BLAKE2B hash>",
+    "limine version",
+    "limine help",
+    "limine.conf - global options: timeout, quiet, serial, default_entry, wallpaper, interface_resolution",
+    "limine.conf - entry options: protocol, path, cmdline, module_path, resolution, kaslr, dtb_path",
+    "Boot protocols: linux, limine, multiboot1, multiboot2, efi, bios",
+    "Path resources: boot(), hdd(), odd(), guid(), fslabel(), tftp()"
+  ]
+}

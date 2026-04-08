@@ -1,0 +1,76 @@
+---
+title: "UEFI Deployment"
+description: Deploying Limine as a UEFI bootloader on EFI system partitions.
+---
+
+The `BOOT*.EFI` files (e.g. `BOOTX64.EFI`, `BOOTAA64.EFI`) are valid EFI applications that can be copied directly onto a FAT-formatted EFI system partition (ESP). A UEFI installation can coexist with a BIOS installation on the same disk, making it bootable on both firmware types.
+
+## Installation steps
+
+<Steps>
+  <Step title="Identify or format the EFI system partition">
+    Locate an existing FAT-formatted EFI system partition on your disk, or create and format one as FAT32. The ESP is typically a small partition (256 MiB is common) flagged as an EFI system partition in your partition table.
+  </Step>
+  <Step title="Copy the EFI application">
+    Copy the appropriate `BOOT*.EFI` file for your target architecture to the `/EFI/BOOT/` directory on the ESP:
+
+    ```text
+    /EFI/BOOT/
+      BOOTX64.EFI       # x86-64
+      BOOTAA64.EFI      # AArch64
+    ```
+
+    Create the `/EFI/BOOT/` directory if it does not already exist.
+  </Step>
+  <Step title="Create the configuration file">
+    Create a `limine.conf` configuration file and place it alongside the EFI executable. See [Configuration Overview](/configuration/overview) for the full config file format and available options.
+
+    ```text
+    /EFI/BOOT/
+      BOOTX64.EFI
+      limine.conf
+    ```
+  </Step>
+  <Step title="(Optional) Enroll config for Secure Boot">
+    If you plan to use Secure Boot, bake the BLAKE2B checksum of your config file into the EFI executable using `limine enroll-config`, then sign the executable with a key enrolled in your firmware's keychain. See [Secure Boot](/reference/secure-boot) for details.
+  </Step>
+</Steps>
+
+## Config file location
+
+For EFI-booted Limine, `<EFI app path>/limine.conf` is checked first. This means placing `limine.conf` in the same directory as the `BOOT*.EFI` file is the recommended and most reliable approach.
+
+If that file is not found, Limine falls back to scanning every partition of the boot drive sequentially for any of the following paths, in order:
+
+- `/boot/limine/limine.conf`
+- `/boot/limine.conf`
+- `/limine/limine.conf`
+- `/limine.conf`
+
+<Note>
+  Once a config file is found, Limine stops scanning. Ensure your intended config file is not shadowed by a candidate in an earlier partition or directory.
+</Note>
+
+## Example directory structure
+
+```text
+ESP/
+└── EFI/
+    └── BOOT/
+        ├── BOOTX64.EFI
+        └── limine.conf
+```
+
+## Coexistence with BIOS
+
+A UEFI installation of Limine can share the same disk as a BIOS installation. Installing both allows the disk to boot on either UEFI or legacy BIOS systems without any conflicts.
+
+<Info>
+  BIOS chainloading entries are hidden when booting via UEFI, and UEFI chainloading entries are hidden when booting via BIOS. Limine handles this automatically.
+</Info>
+
+## Secure Boot
+
+Limine supports UEFI Secure Boot. The EFI executable must be signed with a key that is enrolled in the firmware's keychain. To protect against config file tampering, Limine can embed the BLAKE2B hash of `limine.conf` directly into the signed EFI image.
+
+See [Secure Boot](/reference/secure-boot) for full setup instructions.

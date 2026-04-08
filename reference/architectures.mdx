@@ -1,0 +1,123 @@
+---
+title: "Supported architectures"
+description: Architecture-specific information for Limine, including supported firmware, paging modes, and EFI executable names.
+---
+
+Limine supports five processor architectures. The table below gives a quick overview of feature support per architecture.
+
+## Feature matrix
+
+| Architecture | BIOS | UEFI | Paging modes | DTB |
+|---|---|---|---|---|
+| IA-32 (32-bit x86) | Yes | Yes | N/A | No |
+| x86-64 | Yes | Yes | 4-level, 5-level | No |
+| aarch64 | No | Yes | 4-level, 5-level | Yes |
+| riscv64 | No | Yes | sv39, sv48, sv57 | Yes |
+| loongarch64 | No | Yes | 4-level | Yes |
+
+## EFI executable names
+
+Each architecture uses a distinct EFI executable filename:
+
+| Architecture | EFI executable |
+|---|---|
+| x86-64 | `BOOTX64.EFI` |
+| IA-32 | `BOOTIA32.EFI` |
+| aarch64 | `BOOTAA64.EFI` |
+| riscv64 | `BOOTRISCV64.EFI` |
+| loongarch64 | `BOOTLOONGARCH64.EFI` |
+
+Copy the appropriate file to `/EFI/BOOT/` on your FAT-formatted EFI system partition.
+
+---
+
+## Per-architecture details
+
+<Tabs>
+  <Tab title="IA-32">
+    **IA-32 (32-bit x86)**
+
+    Support is provided for both BIOS and UEFI firmware on IA-32 systems.
+
+    **Minimum requirement:** Pentium Pro (i686) class CPU. Systems older than i686 are not supported.
+
+    **`${ARCH}` macro:** On IA-32 systems (BIOS or UEFI), the built-in `${ARCH}` macro expands to `x86-64` if 64-bit extensions (long mode) are available on the CPU. If not, it expands to `ia-32`. This lets you write a single `limine.conf` that works on both 32-bit-only and 64-bit-capable hardware.
+
+    ```text
+    /My OS
+      protocol: linux
+      path: boot():/${ARCH}/vmlinuz
+    ```
+
+    **EFI executable:** `BOOTIA32.EFI`
+  </Tab>
+  <Tab title="x86-64">
+    **x86-64**
+
+    The most common architecture for desktop and server systems. Both BIOS and UEFI firmware are supported.
+
+    **Paging modes (Limine protocol):** 4-level and 5-level paging are both supported. You can constrain the paging mode used by the kernel with `min_paging_mode` and `max_paging_mode` in the boot entry:
+
+    ```text
+    /My OS
+      protocol: limine
+      path: boot():/kernel.elf
+      max_paging_mode: 5level
+    ```
+
+    **KASLR:** Kernel address space layout randomization is supported via the `kaslr: yes` option in a Limine protocol entry. HHDM base randomization is also available via `randomise_hhdm_base`.
+
+    **EFI executable:** `BOOTX64.EFI`
+  </Tab>
+  <Tab title="aarch64">
+    **aarch64 (ARM64)**
+
+    UEFI firmware only. All aarch64 UEFI systems are supported.
+
+    **Paging modes (Limine protocol):** 4-level and 5-level paging are supported.
+
+    **DTB support:** Limine passes a device tree blob (DTB) to the kernel. By default, the firmware-provided DTB is used. You can override it with a custom DTB using the `dtb_path` option, or set a global override with `global_dtb`:
+
+    ```text
+    /My OS
+      protocol: limine
+      path: boot():/kernel.elf
+      dtb_path: boot():/my-board.dtb
+    ```
+
+    <Note>
+      Limine protocol base revisions below 6 are not supported on aarch64.
+    </Note>
+
+    **EFI executable:** `BOOTAA64.EFI`
+  </Tab>
+  <Tab title="riscv64">
+    **riscv64**
+
+    UEFI firmware only. All riscv64 UEFI systems are supported.
+
+    **Paging modes (Limine protocol):** sv39, sv48, and sv57 paging modes are supported. Constrain the paging mode with `min_paging_mode` and `max_paging_mode`:
+
+    ```text
+    /My OS
+      protocol: limine
+      path: boot():/kernel.elf
+      paging_mode: sv48
+    ```
+
+    **DTB support:** The firmware-provided DTB is passed to the kernel by default. Use `dtb_path` to override it with a custom device tree.
+
+    **EFI executable:** `BOOTRISCV64.EFI`
+  </Tab>
+  <Tab title="loongarch64">
+    **loongarch64**
+
+    UEFI firmware only. Targets LoongArch and Loongson-based systems.
+
+    **Paging modes (Limine protocol):** 4-level paging is supported.
+
+    **DTB support:** The firmware-provided DTB is passed to the kernel by default. Use `dtb_path` or `global_dtb` to override it.
+
+    **EFI executable:** `BOOTLOONGARCH64.EFI`
+  </Tab>
+</Tabs>

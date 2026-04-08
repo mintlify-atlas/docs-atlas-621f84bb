@@ -1,0 +1,135 @@
+---
+title: "Chainloading"
+description: Chainloading other bootloaders, EFI applications, and BIOS volumes
+---
+
+Chainloading lets Limine hand off control to another bootloader or EFI application. This is useful for dual-boot setups, booting Windows, or delegating to a secondary bootloader like GRUB.
+
+Limine supports three distinct chainload protocols:
+
+<CardGroup cols={3}>
+  <Card title="EFI Chainload" icon="microchip">
+    Launch any EFI application (.efi binary) from the UEFI environment
+  </Card>
+  <Card title="EFI Boot Entry" icon="list">
+    Reboot into a specific firmware EFI boot entry by name
+  </Card>
+  <Card title="BIOS Chainload" icon="hard-drive">
+    Load the MBR or VBR of a drive or partition in a legacy BIOS environment
+  </Card>
+</CardGroup>
+
+<Note>
+  BIOS chainload entries are automatically hidden when booting via UEFI, and EFI chainload/boot-entry entries are hidden when booting via BIOS. You do not need to maintain separate config files for each firmware type.
+</Note>
+
+---
+
+## EFI Chainload
+
+Load any EFI application — another bootloader, the Windows Boot Manager, a UEFI shell, etc.
+
+**Protocol value:** `efi` (aliases: `uefi`, `efi_chainload`)
+
+| Option | Description |
+|---|---|
+| `path` / `image_path` | Path to the EFI application (`.efi` binary) to chainload |
+| `resolution` | Set a framebuffer resolution before handing off. `<width>x<height>x<bpp>`; `<bpp>` defaults to `32` |
+
+<Tabs>
+  <Tab title="Windows Boot Manager">
+    ```text
+    /Windows Boot Manager
+      protocol: efi
+      path: boot():/EFI/Microsoft/Boot/bootmgfw.efi
+    ```
+  </Tab>
+  <Tab title="GRUB (EFI)">
+    ```text
+    /GRUB
+      protocol: efi
+      path: boot():/EFI/grub/grubx64.efi
+    ```
+  </Tab>
+  <Tab title="With resolution">
+    ```text
+    /Windows Boot Manager
+      protocol: efi
+      path: boot():/EFI/Microsoft/Boot/bootmgfw.efi
+      resolution: 1920x1080x32
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## EFI Boot Entry
+
+Trigger a firmware reboot into a named EFI boot entry. The firmware itself handles the boot; Limine simply instructs it which entry to select.
+
+**Protocol value:** `efi_boot_entry`
+
+| Option | Description |
+|---|---|
+| `entry` | The name of the EFI boot entry to reboot into, exactly as it appears in the firmware |
+
+```text
+/Reboot to Windows
+  protocol: efi_boot_entry
+  entry: Windows Boot Manager
+```
+
+<Note>
+  The `entry` value must match the EFI boot entry name as stored in firmware NVRAM. The exact spelling is firmware-dependent and may differ between machines.
+</Note>
+
+---
+
+## BIOS Chainload
+
+Load the MBR of an entire drive, or the VBR (Volume Boot Record) of a specific partition, in a legacy BIOS environment.
+
+**Protocol value:** `bios` (alias: `bios_chainload`)
+
+| Option | Description |
+|---|---|
+| `drive` | 1-based drive number to chainload. If omitted, defaults to the boot drive |
+| `partition` | 1-based partition number to chainload. If `0` or omitted, chainloads the drive's MBR |
+| `mbr_id` | Optional 32-bit hex MBR disk ID to identify the drive. Overrides `drive` but not `partition` |
+| `gpt_uuid` / `gpt_guid` | Optional GPT GUID to identify the drive. Overrides both `drive` and `mbr_id`, but not `partition` |
+
+<Tabs>
+  <Tab title="By drive and partition">
+    Chainload the first partition (VBR) of the first drive:
+
+    ```text
+    /Windows (BIOS)
+      protocol: bios
+      drive: 1
+      partition: 1
+    ```
+  </Tab>
+  <Tab title="MBR of a drive">
+    Chainload the MBR of the second drive:
+
+    ```text
+    /Other OS (MBR)
+      protocol: bios
+      drive: 2
+    ```
+  </Tab>
+  <Tab title="By GPT GUID">
+    Identify the drive by its GPT GUID and chainload a specific partition:
+
+    ```text
+    /Other OS
+      protocol: bios
+      gpt_uuid: 736b5698-5ae1-4dff-be2c-ef8f44a61c52
+      partition: 2
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  BIOS chainloading is only available when Limine itself is booted via legacy BIOS. These entries will not appear in the menu when Limine is launched from UEFI firmware.
+</Warning>

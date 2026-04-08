@@ -1,0 +1,68 @@
+---
+title: "Linux Boot Protocol"
+description: Booting Linux kernels with Limine
+---
+
+Limine supports the Linux boot protocol, allowing it to boot Linux kernels directly from `limine.conf`. This covers standard x86 compressed kernel images (`bzImage`, `vmlinuz`) as well as uncompressed images on other architectures (`Image` on aarch64, etc.).
+
+## Configuration Options
+
+Set `protocol: linux` in your `limine.conf` entry to use this protocol.
+
+| Option | Description |
+|---|---|
+| `path` / `kernel_path` | Path to the Linux kernel image (e.g. `vmlinuz`, `bzImage`, `Image`) |
+| `module_path` | Path to an initramfs/initrd image. Can be specified multiple times |
+| `cmdline` / `kernel_cmdline` | Linux kernel command line string |
+| `resolution` | Framebuffer resolution in `<width>x<height>x<bpp>` format. `<bpp>` defaults to `32` if omitted |
+| `textmode` | If `yes`, prefer CGA text mode over a graphical framebuffer. BIOS only |
+| `dtb_path` | Path to a Device Tree Blob for non-x86 systems, overriding the firmware-provided DTB |
+
+<Note>
+  On non-x86 platforms (aarch64, riscv64, loongarch64), all `module_path` entries are loaded and **concatenated** in order. This makes it straightforward to combine a CPU microcode image with an initramfs by listing them as separate modules.
+</Note>
+
+## Examples
+
+<Tabs>
+  <Tab title="Desktop Linux">
+    A typical desktop Linux entry:
+
+    ```text
+    /Arch Linux
+      protocol: linux
+      path: boot():/vmlinuz-linux
+      module_path: boot():/initramfs-linux.img
+      cmdline: root=/dev/sda2 rw quiet splash
+      resolution: 1920x1080
+    ```
+  </Tab>
+  <Tab title="Multiple initrd modules">
+    Loading a microcode image alongside the main initramfs (useful for Intel/AMD microcode updates):
+
+    ```text
+    /Ubuntu Server
+      protocol: linux
+      path: boot():/vmlinuz
+      module_path: boot():/microcode.img
+      module_path: boot():/initrd.img
+      cmdline: root=UUID=abc123 ro
+    ```
+  </Tab>
+  <Tab title="aarch64 with DTB">
+    Booting an ARM64 Linux kernel with a custom Device Tree Blob:
+
+    ```text
+    /Linux (ARM64)
+      protocol: linux
+      path: boot():/Image
+      module_path: boot():/initramfs.cpio.gz
+      dtb_path: boot():/board.dtb
+      cmdline: root=/dev/mmcblk0p2 rw
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Set `resolution` to enable a linear framebuffer for KMS (Kernel Mode Setting) drivers. Without it, Linux may fall back to a lower-resolution or text-mode display during early boot.
+</Tip>

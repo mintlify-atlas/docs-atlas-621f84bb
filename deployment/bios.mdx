@@ -1,0 +1,76 @@
+---
+title: "BIOS Deployment"
+description: Installing Limine on BIOS (legacy) systems using MBR or GPT partition schemes.
+---
+
+Limine supports BIOS boot on both MBR and GPT partitioned disks. The installation method differs slightly between the two schemes. In both cases, the `limine-bios.sys` system file and a `limine.conf` configuration file must be present on the boot drive.
+
+<Warning>
+  `limine-bios.sys` must be present on the boot drive alongside `limine.conf`. Without it, BIOS-booted Limine will not be able to initialize.
+</Warning>
+
+## MBR installation
+
+<Steps>
+  <Step title="Place required files on the boot partition">
+    Copy `limine-bios.sys` and `limine.conf` to one of the following locations on a supported FAT-formatted partition of the boot drive. Limine scans for them in this order:
+
+    1. `/boot/limine/limine.conf`
+    2. `/boot/limine.conf`
+    3. `/limine/limine.conf`
+    4. `/limine.conf`
+
+    See [Configuration Overview](/configuration/overview) for details on writing a `limine.conf`.
+  </Step>
+  <Step title="Run limine bios-install">
+    Write the Limine bootloader to the MBR of the target device or image:
+
+    ```bash
+    limine bios-install /dev/sda
+    ```
+  </Step>
+</Steps>
+
+## GPT installation
+
+For GPT-partitioned disks, a dedicated "BIOS boot" partition is required to store the second-stage bootloader, since GPT disks have no traditional MBR gap.
+
+<Steps>
+  <Step title="Create a BIOS boot partition">
+    Create a partition of **at least 32 KiB** on the GPT disk and set its type to `BIOS boot` (GUID `21686148-6449-6E6F-744E-656564454649`). This partition needs no filesystem.
+  </Step>
+  <Step title="Place required files on a data partition">
+    Copy `limine-bios.sys` and `limine.conf` to any supported FAT-formatted data partition, using the same path search order as MBR:
+
+    1. `/boot/limine/limine.conf`
+    2. `/boot/limine.conf`
+    3. `/limine/limine.conf`
+    4. `/limine.conf`
+  </Step>
+  <Step title="Run limine bios-install with the partition number">
+    Pass the 1-based partition number of the BIOS boot partition as a second argument:
+
+    ```bash
+    # GPT install — partition 1 is the BIOS boot partition
+    limine bios-install /dev/sda 1
+    ```
+  </Step>
+</Steps>
+
+## Examples
+
+```bash
+# MBR install
+limine bios-install /dev/sda
+
+# GPT install (partition 1 is the BIOS boot partition)
+limine bios-install /dev/sda 1
+```
+
+## Coexistence with UEFI
+
+A BIOS installation can share the same disk as a UEFI installation. The `BOOT*.EFI` files and `limine.conf` on the ESP are used for UEFI boot, while the MBR/GPT stage and `limine-bios.sys` handle BIOS boot.
+
+<Tip>
+  BIOS chainloading entries are hidden when booting via UEFI, and vice-versa. You can safely define entries for both environments in the same `limine.conf` without them interfering with each other.
+</Tip>

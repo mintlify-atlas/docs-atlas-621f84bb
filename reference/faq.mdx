@@ -1,0 +1,111 @@
+---
+title: "Frequently asked questions"
+description: Common questions and answers about Limine.
+---
+
+<AccordionGroup>
+  <Accordion title="Why doesn't Limine support filesystem X or feature Y (e.g. LUKS, LVM)?">
+    Limine's design philosophy is to keep the bootloader minimal. The bootloader only needs to be capable of reading its own files, its configuration, and loading kernel or module files from disk. Support for FAT\* and ISO9660 is sufficient for this.
+
+    Adding support for every possible filesystem or volume manager leads to large, complex bootloaders — GRUB2 is the canonical example. Limine deliberately avoids that approach. The kernel is the right place to handle arbitrary filesystem and volume formats, and it does so far better than a bootloader can.
+  </Accordion>
+
+  <Accordion title="What about LUKS encryption and security? Should I encrypt my kernel?">
+    No, kernel encryption is unnecessary. Placing your kernel and modules in a readable FAT32 partition and recording their BLAKE2B checksums in `limine.conf` provides equivalent security to encrypting the kernel.
+
+    With [Secure Boot](/reference/secure-boot) enabled and a config hash enrolled via `limine enroll-config`, the config file itself is integrity-protected. Any modification to the kernel file will be detected because the stored hash in the config will no longer match. The kernel handles filesystem encryption after boot for everything else.
+
+    See [Secure Boot](/reference/secure-boot) for full setup instructions.
+  </Accordion>
+
+  <Accordion title="What if a malicious actor modifies the config file?">
+    On UEFI systems with Secure Boot, Limine provides a mechanism to prevent this. Use `limine enroll-config` to bake the BLAKE2B checksum of your `limine.conf` into the Limine EFI executable, then sign the executable with a key enrolled in your firmware's Secure Boot keychain.
+
+    This ensures that any modification to `limine.conf` — and in turn, any modification to the kernel/module checksums it contains — will be detected at boot time.
+
+    On legacy BIOS, there is no equivalent boot chain integrity mechanism, so this concern does not apply in a meaningful way.
+
+    See [Secure Boot](/reference/secure-boot) for step-by-step instructions.
+  </Accordion>
+
+  <Accordion title="Do I need a separate FAT boot partition?">
+    Most modern PCs with UEFI already require a FAT-formatted EFI system partition (ESP) in order to boot at all. It is entirely reasonable — and common practice — to share this partition with your OS's `/boot` directory and store kernels, initramfs images, and other boot files there alongside the Limine EFI executable and `limine.conf`.
+
+    On BIOS systems, you still need Limine's support files (`limine-bios.sys`, `limine.conf`) on a FAT\*, ISO9660, or other supported filesystem. A small dedicated FAT partition for `/boot` is one straightforward option.
+  </Accordion>
+
+  <Accordion title="Which boot protocol should I use for a new OS?">
+    Use the [Limine protocol](/protocols/limine). It is the recommended protocol for new operating systems and provides the most complete and modern feature set, including:
+
+    - Higher-half kernel support
+    - KASLR and HHDM base randomization
+    - 5-level paging support
+    - Multi-architecture support (x86-64, aarch64, riscv64, loongarch64)
+    - DTB passing on supported architectures
+    - Structured boot information via feature requests
+
+    The Linux, Multiboot 1, and Multiboot 2 protocols are available for compatibility with existing kernels.
+  </Accordion>
+
+  <Accordion title="How do I create a bootable USB drive?">
+    **For UEFI systems:**
+
+    1. Format the USB drive as FAT32.
+    2. Create the `/EFI/BOOT/` directory on the drive.
+    3. Copy the appropriate Limine EFI executable (e.g. `BOOTX64.EFI`) to `/EFI/BOOT/`.
+    4. Copy your `limine.conf` alongside the EFI executable.
+    5. Copy your kernel and any other boot files onto the drive.
+
+    **For BIOS systems (in addition to the above):**
+
+    1. Copy `limine-bios.sys` to the drive (in the root, `boot/`, `limine/`, or `boot/limine/` directory).
+    2. Run `limine bios-install` on the device:
+
+    ```bash
+    limine bios-install /dev/sdX
+    ```
+
+    For GPT-formatted USB drives, create a BIOS boot partition (at least 32 KiB) and pass its 1-based index as a second argument.
+
+    See [BIOS Deployment](/deployment/bios) and [UEFI Deployment](/deployment/uefi) for full details.
+  </Accordion>
+
+  <Accordion title="Where should I put limine.conf?">
+    For EFI-booted Limine, place `limine.conf` in the same directory as the `BOOT*.EFI` executable on the EFI system partition. This is the first location Limine checks:
+
+    ```text
+    /EFI/BOOT/
+      BOOTX64.EFI
+      limine.conf
+    ```
+
+    If that file is not found, Limine falls back to scanning every partition of the boot drive sequentially for the config file in these locations (in order):
+
+    1. `/boot/limine/limine.conf`
+    2. `/boot/limine.conf`
+    3. `/limine/limine.conf`
+    4. `/limine.conf`
+
+    Once a config file is found, scanning stops. Make sure your intended file is not shadowed by a candidate in an earlier partition or directory.
+
+    See [Configuration Overview](/configuration/overview) for full details on the search order.
+  </Accordion>
+
+  <Accordion title="What versions are available and how is Limine versioned?">
+    All Limine releases since version 7.x use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+    **Binary releases** are distributed for point releases and are available in the `-binary` branches and tags of the Limine GitHub repository. For example, to clone the latest binary release of the `11.x` branch:
+
+    ```bash
+    git clone https://github.com/Limine-Bootloader/Limine.git --branch=v11.x-binary --depth=1
+    ```
+
+    Or to clone a specific point release (e.g. `11.2.1`):
+
+    ```bash
+    git clone https://github.com/Limine-Bootloader/Limine.git --branch=v11.2.1-binary --depth=1
+    ```
+
+    Host utility binaries (including the `limine` CLI) are also provided pre-built for Windows. Source tarballs are available on the GitHub Releases page.
+  </Accordion>
+</AccordionGroup>

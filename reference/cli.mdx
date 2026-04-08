@@ -1,0 +1,145 @@
+---
+title: "CLI Reference"
+description: Complete reference for the limine command-line utility.
+---
+
+The `limine` utility is a multiplexer for several Limine-related sub-commands. It handles BIOS bootloader installation, config integrity enrollment, and version reporting.
+
+**Synopsis:**
+
+```bash
+limine <command> <args...>
+```
+
+---
+
+## Commands
+
+### `limine help`
+
+Prints general usage information for the `limine` utility and lists all available commands.
+
+```bash
+limine help
+```
+
+---
+
+### `limine version`
+
+Prints the Limine version string along with copyright and license information.
+
+```bash
+limine version
+```
+
+**Flags:**
+
+| Flag | Description |
+|---|---|
+| `--version-only` | Print only the version number, without copyright or licensing information. |
+| `--help`, `-h` | Display command-specific help. |
+
+---
+
+### `limine bios-install`
+
+Installs the Limine BIOS bootloader onto a block device or disk image. Use this after creating your disk image or partitioning a physical drive.
+
+```bash
+limine bios-install <device> [GPT partition index]
+```
+
+<ParamField path="device" type="string" required>
+  Path to the block device or disk image to install onto. Examples: `/dev/sda`, `disk.img`.
+</ParamField>
+
+<ParamField path="GPT partition index" type="number">
+  1-based partition index of the BIOS boot partition on a GPT-formatted disk. Required when using GPT. The partition should be of type "BIOS boot" and at least 32 KiB in size. Omit this argument for MBR disks.
+</ParamField>
+
+**Examples:**
+
+```bash
+# Install on an MBR disk
+limine bios-install /dev/sda
+
+# Install on a GPT disk, using partition 1 as the BIOS boot partition
+limine bios-install /dev/sda 1
+
+# Install on a raw disk image
+limine bios-install disk.img
+```
+
+**Flags:**
+
+| Flag | Description |
+|---|---|
+| `--force` | Force installation even if safety checks fail. **Dangerous** — use only if you understand the implications. |
+| `--uninstall` | Reverse the entire installation procedure. |
+| `--uninstall-data-file=<filename>` | Set the input (for `--uninstall`) or output filename for uninstall data. |
+| `--no-gpt-to-mbr-isohybrid-conversion` | Do not automatically convert a GPT on an ISOHYBRID image to an MBR partition table (which is done by default for better hardware compatibility). |
+| `--quiet` | Do not print verbose diagnostic messages. |
+| `--help`, `-h` | Display command-specific help. |
+
+<Note>
+  The boot device must also contain `limine-bios.sys` and `limine.conf` in a `boot/limine`, `boot`, `limine`, or root directory of one of its partitions, formatted with a supported filesystem. See [Configuration Overview](/configuration/overview).
+</Note>
+
+---
+
+### `limine enroll-config`
+
+Enrolls a BLAKE2B hash of your `limine.conf` config file into a Limine EFI executable. When a hash is enrolled, Limine verifies the config file against it at boot time, preventing undetected tampering. The EFI executable should then be signed for Secure Boot.
+
+```bash
+limine enroll-config <Limine EFI executable> <BLAKE2B hash of config file>
+```
+
+<ParamField path="Limine EFI executable" type="string" required>
+  Path to the Limine EFI binary to modify. For example: `BOOTX64.EFI`.
+</ParamField>
+
+<ParamField path="BLAKE2B hash" type="string" required>
+  The full 512-bit BLAKE2B hash of the `limine.conf` file, as a hex string. Compute it with `b2sum -l 512 limine.conf`.
+</ParamField>
+
+**Example:**
+
+```bash
+# Compute the BLAKE2B hash of the config file
+HASH=$(b2sum -l 512 limine.conf | awk '{print $1}')
+
+# Enroll the hash into the EFI executable
+limine enroll-config BOOTX64.EFI "$HASH"
+```
+
+After enrolling, sign the EFI executable with your Secure Boot key:
+
+```bash
+sbsign --key db.key --cert db.crt --output BOOTX64.EFI.signed BOOTX64.EFI
+```
+
+**Flags:**
+
+| Flag | Description |
+|---|---|
+| `--reset` | Remove an enrolled BLAKE2B hash from the EFI executable. After reset, Limine will not check config integrity at boot. |
+| `--quiet` | Do not print verbose diagnostic messages. |
+| `--help`, `-h` | Display command-specific help. |
+
+<Tip>
+  For full Secure Boot setup instructions, including adding file hashes to kernel and module paths, see [Secure Boot](/reference/secure-boot).
+</Tip>
+
+---
+
+## Global flags
+
+The `limine` binary also accepts these top-level flags (without a sub-command):
+
+| Flag | Description |
+|---|---|
+| `--help`, `-h` | Print general usage information (equivalent to `limine help`) |
+| `--version` | Print the Limine version string (equivalent to `limine version`) |
+| `--print-datadir` | Print the directory containing the installed Limine bootloader files |

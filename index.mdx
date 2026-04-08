@@ -1,97 +1,70 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Limine Bootloader"
+description: "A modern, advanced, portable, multiprotocol bootloader and boot manager for x86, ARM, RISC-V, and LoongArch systems."
 ---
 
-## Setting up
+Limine is a modern, advanced, portable, multiprotocol bootloader and boot manager. It supports both BIOS and UEFI firmware, runs on five CPU architectures, and implements multiple boot protocols including its own [Limine boot protocol](https://github.com/Limine-Bootloader/limine-protocol/blob/trunk/PROTOCOL.md).
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Build Limine from source or grab a binary release and install it on your system.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get Limine booting a kernel in minutes with a step-by-step walkthrough.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Configuration" icon="sliders" href="/configuration/overview">
+    Learn the `limine.conf` format to define boot entries and customize the boot menu.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Boot Protocols" icon="layer-group" href="/protocols/limine">
+    Explore all supported boot protocols: Limine, Linux, Multiboot 1 & 2, and chainloading.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Supported platforms
 
-Everything you need to create world-class documentation.
+<CardGroup cols={3}>
+  <Card title="x86 / x86-64" icon="microchip">
+    Full BIOS and UEFI support on 32-bit and 64-bit x86 hardware.
+  </Card>
+  <Card title="aarch64 (ARM64)" icon="microchip">
+    UEFI support on 64-bit ARM systems.
+  </Card>
+  <Card title="riscv64" icon="microchip">
+    UEFI support on 64-bit RISC-V hardware.
+  </Card>
+  <Card title="loongarch64" icon="microchip">
+    UEFI support on LoongArch64 (Loongson) systems.
+  </Card>
+  <Card title="BIOS / MBR & GPT" icon="hard-drive">
+    Legacy BIOS boot from MBR and GPT formatted disks.
+  </Card>
+  <Card title="PXE Network Boot" icon="network-wired">
+    Network boot via PXE on both BIOS and UEFI systems.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Key features
 
-## Need inspiration?
+- **Multiple boot protocols** — Boot Linux kernels, Limine protocol kernels, Multiboot 1/2 kernels, or chainload other bootloaders and EFI applications
+- **Secure Boot** — Sign Limine's EFI executable and enroll BLAKE2B config hashes for a verified boot chain
+- **Graphical boot menu** — Customizable boot menu with wallpaper, font, and color configuration
+- **File integrity** — BLAKE2B checksums on all paths to detect tampering
+- **KASLR & HHDM randomization** — Kernel address space layout randomization for Limine protocol kernels
+- **Hybrid ISO creation** — Create bootable ISOs that work on both BIOS and UEFI
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Deployment options
+
+<CardGroup cols={2}>
+  <Card title="UEFI" icon="shield-halved" href="/deployment/uefi">
+    Deploy Limine as an EFI application on any UEFI system.
+  </Card>
+  <Card title="BIOS (MBR/GPT)" icon="floppy-disk" href="/deployment/bios">
+    Install Limine into the MBR or a GPT BIOS boot partition.
+  </Card>
+  <Card title="Bootable ISO" icon="compact-disc" href="/deployment/iso">
+    Build a hybrid BIOS/UEFI bootable ISO image.
+  </Card>
+  <Card title="PXE Network Boot" icon="server" href="/deployment/pxe">
+    Boot Limine over the network using TFTP and DHCP.
+  </Card>
+</CardGroup>

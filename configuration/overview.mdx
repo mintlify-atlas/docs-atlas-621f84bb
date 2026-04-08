@@ -1,0 +1,93 @@
+---
+title: "Configuration Overview"
+description: Overview of the limine.conf configuration file format, structure, and search order.
+---
+
+Limine is configured through a plain text file called `limine.conf`. It defines the boot menu entries presented to the user, global bootloader settings, and per-entry options for each operating system or kernel you want to boot.
+
+## Config file search order
+
+Limine searches for its configuration file in a well-defined order depending on how it was booted.
+
+**On EFI systems**, Limine checks `<EFI app path>/limine.conf` first. If that file is not found, it falls back to scanning the boot drive.
+
+**On BIOS systems** (and EFI if the above file was not found), Limine scans every partition of the boot drive sequentially — first partition first, last partition last. On EFI, the partition containing the EFI executable of the booted Limine is scanned first. Within each partition, it looks for the config file in this order:
+
+1. `/boot/limine/limine.conf`
+2. `/boot/limine.conf`
+3. `/limine/limine.conf`
+4. `/limine.conf`
+
+Once a config file is found, Limine uses it and ignores all other candidates. Make sure your intended config file is placed in a location that won't be shadowed by a candidate in an earlier partition or directory.
+
+### Config via SMBIOS
+
+Limine can also accept configuration supplied as SMBIOS OEM String entries (Type 11). If present, these are checked before any file-based config. A string entry is accepted as a config if the first string of the entry starts with `limine:config:` — the remainder of the string is treated as the full config file contents.
+
+<Note>
+When using SMBIOS-based configuration, the `boot():` drive is undefined on BIOS and set to the Limine boot device on UEFI. No further file-based scanning occurs once an SMBIOS config is found.
+</Note>
+
+## Config file structure
+
+The config file is made up of two things: **global options** and **menu entries**.
+
+- **Global options** apply to the bootloader as a whole (timeout, wallpaper, terminal font, etc.) and can appear anywhere in the file — typically at the top.
+- **Menu entries** describe operating systems or kernels the user can select. Each entry holds local options specific to that boot target.
+- **Comments** begin with `#` and must be on their own lines.
+
+Options use a simple `option_name: value` syntax. Values can contain spaces and special characters without quoting. Option names are case-insensitive.
+
+## Minimal example
+
+```text limine.conf
+timeout: 5
+
+/My Operating System
+  protocol: linux
+  path: boot():/vmlinuz
+  module_path: boot():/initrd.img
+  cmdline: root=/dev/sda2 rw quiet
+```
+
+In this example:
+- `timeout: 5` is a global option — the boot menu waits 5 seconds before auto-booting.
+- `/My Operating System` opens a menu entry titled "My Operating System".
+- `protocol`, `path`, `module_path`, and `cmdline` are local options for that entry.
+
+## Menu entry format
+
+A menu entry begins with a line starting with `/` followed by the entry title. All local options that follow (until the next entry or end of file) belong to that entry.
+
+```text
+/Entry Title
+  option_name: value
+  another_option: value
+```
+
+Sub-entries (entries nested inside a directory) use two or more `/` characters. Each additional `/` represents one level deeper in the hierarchy. A `+` placed between the slashes and the title causes the directory to be expanded (not collapsed) by default.
+
+```text
+/Linux Systems
+  //Arch Linux
+    protocol: linux
+    path: boot():/arch/vmlinuz
+
+  //+Ubuntu
+    protocol: linux
+    path: boot():/ubuntu/vmlinuz
+```
+
+## Quick links
+
+<CardGroup cols={3}>
+  <Card title="Global options" icon="sliders" href="/configuration/global-options">
+    Timeout, wallpaper, terminal, and other bootloader-wide settings.
+  </Card>
+  <Card title="Boot entries" icon="list" href="/configuration/boot-entries">
+    Defining menu entries and protocol-specific options.
+  </Card>
+  <Card title="Paths and macros" href="/configuration/paths-macros" icon="code">
+    Path syntax, resource types, hash verification, and macro variables.
+  </Card>
+</CardGroup>

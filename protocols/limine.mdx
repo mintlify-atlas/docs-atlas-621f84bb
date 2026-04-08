@@ -1,0 +1,90 @@
+---
+title: "Limine Boot Protocol"
+description: Using the Limine boot protocol to boot kernels
+---
+
+The Limine boot protocol is Limine's own modern boot protocol. It provides the kernel with detailed system information at startup, including memory maps, framebuffer details, SMP (symmetric multiprocessing) information, and more. It is the **recommended protocol** for any new kernel or OS being developed today.
+
+Limine itself is the reference implementation of the protocol. The full protocol specification is available at:
+[https://github.com/Limine-Bootloader/limine-protocol/blob/trunk/PROTOCOL.md](https://github.com/Limine-Bootloader/limine-protocol/blob/trunk/PROTOCOL.md)
+
+<Tip>
+  If you are starting a new OS or kernel project, use the Limine protocol. It offers the richest set of features and the most up-to-date design compared to older protocols like Multiboot.
+</Tip>
+
+## Key Features
+
+- **KASLR** — Kernel Address Space Layout Randomization for relocatable executables
+- **HHDM randomization** — Randomizes the base address of the Higher Half Direct Map for additional security
+- **5-level paging support** — Configure maximum and minimum paging modes (e.g. `4level`, `5level` on x86-64/aarch64)
+- **DTB support** — Pass a Device Tree Blob to the kernel on non-x86 platforms (aarch64, riscv64, loongarch64)
+- **Module loading with string metadata** — Load modules alongside the kernel and attach an arbitrary string to each one
+
+## Configuration Options
+
+Set `protocol: limine` in your `limine.conf` entry to use this protocol.
+
+| Option | Description |
+|---|---|
+| `path` / `kernel_path` | Path to the kernel executable |
+| `module_path` | Path to a module file. Can be specified multiple times for multiple modules |
+| `module_string` / `module_cmdline` | Arbitrary string associated with the immediately preceding `module_path` |
+| `resolution` | Framebuffer resolution in `<width>x<height>x<bpp>` format. `<bpp>` defaults to `32` if omitted |
+| `kaslr` | Enable KASLR for relocatable kernels. `yes` or `no`. Disabled by default |
+| `randomise_hhdm_base` / `randomize_hhdm_base` | Randomize the HHDM base address. Defaults to `yes` when KASLR is enabled, `no` otherwise |
+| `max_paging_mode` | Upper bound on the paging mode Limine will select |
+| `min_paging_mode` | Lower bound on the paging mode Limine will select |
+| `paging_mode` | Shorthand for setting both `max_paging_mode` and `min_paging_mode` to the same value |
+| `dtb_path` | Path to a custom Device Tree Blob, overriding the firmware-provided DTB |
+
+### Paging Mode Values
+
+| Architecture | Valid Values |
+|---|---|
+| x86-64, aarch64 | `4level`, `5level` |
+| riscv64 | `sv39`, `sv48`, `sv57` |
+| loongarch64 | `4level` |
+
+## Examples
+
+<Tabs>
+  <Tab title="Minimal">
+    A minimal entry loading a kernel with an initial ramdisk and KASLR enabled:
+
+    ```text
+    /My OS
+      protocol: limine
+      path: boot():/kernel.elf
+      module_path: boot():/initrd.tar
+      module_string: Initial ramdisk
+      kaslr: yes
+    ```
+  </Tab>
+  <Tab title="5-level paging">
+    Pinning the paging mode to 5-level and setting a specific framebuffer resolution:
+
+    ```text
+    /My OS (5-level paging)
+      protocol: limine
+      path: boot():/kernel.elf
+      paging_mode: 5level
+      resolution: 1920x1080x32
+    ```
+  </Tab>
+  <Tab title="Non-x86 with DTB">
+    Loading a kernel on an aarch64 or riscv64 machine with a custom Device Tree Blob:
+
+    ```text
+    /My OS (ARM64)
+      protocol: limine
+      path: boot():/kernel.elf
+      module_path: boot():/initrd.tar
+      module_string: Initial ramdisk
+      dtb_path: boot():/board.dtb
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  `module_string` applies to the module defined by the **most recently preceding** `module_path` option. When loading multiple modules, place each `module_string` immediately after its corresponding `module_path`.
+</Note>

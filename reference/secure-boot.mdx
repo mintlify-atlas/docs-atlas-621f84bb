@@ -1,0 +1,93 @@
+---
+title: "Secure Boot"
+description: Configuring Limine for UEFI Secure Boot.
+---
+
+Limine supports UEFI Secure Boot. To use it, the Limine EFI executable must be signed with a key that has been added to the firmware's Secure Boot keychain. Optionally — and recommended — you can also embed the BLAKE2B hash of your `limine.conf` into the EFI image so that any modification to the config file is detected at boot time.
+
+## How it works
+
+When Limine is booted via UEFI with Secure Boot active and a config hash enrolled, it enforces the following automatically:
+
+- The config file is verified against the enrolled BLAKE2B hash before use. If it does not match, Limine panics.
+- All file paths (kernel, modules, etc.) must include BLAKE2B hashes.
+- The config editor is disabled.
+- `hash_mismatch_panic` is forced to `yes`, regardless of what the config says.
+
+<Warning>
+  If a config hash is enrolled, the boot-time config editor is permanently disabled. You must re-enroll a new hash whenever you update `limine.conf`.
+</Warning>
+
+## Setup steps
+
+<Steps>
+  <Step title="Compute the BLAKE2B hash of your config file">
+    Use `b2sum` to compute a 512-bit BLAKE2B hash of `limine.conf`:
+
+    ```bash
+    b2sum -l 512 limine.conf
+    ```
+
+    Save the hash string — you will need it in the next step.
+  </Step>
+  <Step title="Enroll the hash into the EFI executable">
+    Use `limine enroll-config` to bake the hash into the Limine EFI binary:
+
+    ```bash
+    limine enroll-config BOOTX64.EFI <hash>
+    ```
+
+    Replace `<hash>` with the full hex string from the previous step. You can also do this in one command:
+
+    ```bash
+    limine enroll-config BOOTX64.EFI "$(b2sum -l 512 limine.conf | awk '{print $1}')"
+    ```
+  </Step>
+  <Step title="Sign the EFI executable">
+    Sign the modified EFI binary with your Secure Boot key using `sbsign` or a similar tool:
+
+    ```bash
+    sbsign --key db.key --cert db.crt --output BOOTX64.EFI.signed BOOTX64.EFI
+    ```
+
+    The key (`db.key`) and certificate (`db.crt`) must correspond to a key enrolled in your firmware's `db` keychain.
+  </Step>
+  <Step title="Place the signed executable on the EFI system partition">
+    Copy the signed EFI executable to the appropriate location on your FAT-formatted EFI system partition:
+
+    ```text
+    /EFI/BOOT/BOOTX64.EFI
+    ```
+
+    See [UEFI Deployment](/deployment/uefi) for the full directory structure.
+  </Step>
+  <Step title="Add BLAKE2B hashes to all file paths in limine.conf">
+    With Secure Boot active, Limine requires BLAKE2B hashes on all kernel and module paths. Append the hash to each path using a `#` separator:
+
+    ```text
+    /Linux
+      protocol: linux
+      path: boot():/vmlinuz#<blake2b-hash>
+      module_path: boot():/initramfs.img#<blake2b-hash>
+      cmdline: root=/dev/sda2 rw
+    ```
+
+    Compute the hash for each file with `b2sum -l 512 <file>`.
+  </Step>
+</Steps>
+
+## File integrity without Secure Boot
+
+<Tip>
+  Adding BLAKE2B hashes to file paths in `limine.conf` provides integrity verification even when Secure Boot is not active. If a file's hash does not match at boot time, Limine will panic (or warn, depending on `hash_mismatch_panic`). This is useful for detecting accidental or malicious modifications to kernels and initramfs images.
+</Tip>
+
+## Frequently asked questions
+
+**Do I need to encrypt my kernel?**
+
+No. Placing your kernel in a readable FAT32 partition and specifying BLAKE2B checksums in `limine.conf` provides equivalent security to kernel encryption. With Secure Boot and an enrolled config hash, any modification to the kernel file will be detected because the stored hash in the config will no longer match. See the [FAQ](/reference/faq) for more detail.
+
+**What about legacy BIOS?**
+
+Config file integrity via `limine enroll-config` is a UEFI-only feature. On legacy BIOS systems, there is no equivalent mechanism, and securing the boot chain is not possible through the bootloader alone.

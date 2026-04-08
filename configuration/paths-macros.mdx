@@ -1,0 +1,164 @@
+---
+title: "Paths and Macros"
+description: Limine path syntax, resource types, BLAKE2B hash verification, and the macro variable system.
+---
+
+## Path syntax
+
+A Limine path locates a file anywhere in the system. It consists of a **resource**, a **resource argument**, and a **file path**:
+
+```text
+resource(argument):/path/to/file
+```
+
+The format of `argument` depends on the resource type used.
+
+---
+
+## Resource types
+
+### `boot`
+
+Refers to a partition on the boot drive by 1-based index. If the argument is omitted, the partition containing the config file is used. On PXE boot, `boot` is an alias for `tftp`.
+
+```text
+boot(2):/vmlinuz        # partition 2 of the boot drive
+boot():/vmlinuz         # partition containing the config file
+```
+
+### `hdd`
+
+Refers to a hard disk drive. The argument takes the form `drive:partition`, both 1-based. Partition values of 5 or higher select MBR logical partitions. Omitting the partition accesses the entire volume.
+
+```text
+hdd(1:1):/boot/vmlinuz  # hard drive 1, partition 1
+hdd(2:):/data/file      # hard drive 2, entire volume
+hdd(3:1):/boot/vmlinuz  # hard drive 3, partition 1
+```
+
+### `odd`
+
+Refers to an optical disk drive (CD, DVD, etc.). The argument takes the form `drive:partition`, both 1-based. Omitting the partition accesses the entire volume, which is common for optical media.
+
+```text
+odd(1:1):/boot/vmlinuz  # optical drive 1, partition 1
+odd(2:):/boot/vmlinuz   # optical drive 2, entire volume
+```
+
+### `guid` / `uuid`
+
+Identifies a volume by its filesystem GUID or GPT partition GUID, in a unified namespace. `uuid` is an accepted alias.
+
+```text
+guid(736b5698-5ae1-4dff-be2c-ef8f44a61c52):/vmlinuz
+uuid(736b5698-5ae1-4dff-be2c-ef8f44a61c52):/vmlinuz
+```
+
+### `fslabel`
+
+Identifies a partition by its filesystem label.
+
+```text
+fslabel(BOOT):/vmlinuz
+fslabel(EFI):/EFI/bootloader.efi
+```
+
+### `tftp`
+
+Loads a file from a TFTP server by IP address. If the argument is empty, the file is loaded from the server Limine itself booted from. Only available when booting via PXE.
+
+```text
+tftp(192.168.1.1):/vmlinuz   # specific TFTP server
+tftp():/vmlinuz               # TFTP server Limine booted from
+```
+
+---
+
+## BLAKE2B hash verification
+
+Any path can optionally be suffixed with a BLAKE2B hash of the target file. Limine will verify the file's integrity against the provided hash before using it. Append `#` followed by the hash:
+
+```text
+boot():/vmlinuz#ca6914d2...446b470a
+boot():/somemodule.tar#ca6914d2...446b470a
+```
+
+<Note>
+By default, a hash mismatch causes a panic. Set `hash_mismatch_panic: no` in global options to print a warning instead.
+</Note>
+
+---
+
+## Macros
+
+Macros let you assign a string value to a named variable and reuse it throughout the config file.
+
+### Defining a macro
+
+```text limine.conf
+${MY_MACRO}=Some text
+```
+
+### Using a macro
+
+Anywhere `${MY_MACRO}` appears in the config (outside of an assignment), it is replaced with `Some text`:
+
+```text limine.conf
+${CMDLINE}=root=/dev/sda2 rw quiet splash
+
+/Arch Linux
+  protocol: linux
+  path: boot():/vmlinuz-linux
+  module_path: boot():/initramfs-linux.img
+  cmdline: ${CMDLINE}
+```
+
+Macro names can be any arbitrary string placed inside `${...}`.
+
+---
+
+## Built-in macros
+
+Limine automatically defines the following macros at boot time.
+
+<ParamField path="${ARCH}" type="string">
+  Expands to the architecture of the machine. Possible values: `x86-64`, `ia-32`, `aarch64`, `riscv64`, `loongarch64`.
+
+  On IA-32 hardware (BIOS or UEFI), this expands to `x86-64` if 64-bit extensions are available, otherwise `ia-32`.
+</ParamField>
+
+<ParamField path="${FW_TYPE}" type="string">
+  Expands to `UEFI` when booted using UEFI firmware, or `BIOS` when booted using legacy x86 BIOS.
+</ParamField>
+
+### Example using built-in macros
+
+Built-in macros are useful for writing a single config that works across different architectures and firmware types:
+
+```text limine.conf
+/Linux (${ARCH} / ${FW_TYPE})
+  protocol: linux
+  path: boot():/vmlinuz
+  module_path: boot():/initrd.img
+  cmdline: root=/dev/sda2 rw quiet
+```
+
+This entry would appear in the menu as, for example, **Linux (x86-64 / UEFI)** or **Linux (aarch64 / UEFI)** depending on the machine.
+
+You can also combine built-in macros with user-defined macros for more complex configurations:
+
+```text limine.conf
+${COMMON_CMDLINE}=rw quiet splash
+
+/Arch Linux
+  protocol: linux
+  path: boot():/vmlinuz-linux
+  module_path: boot():/initramfs-linux.img
+  cmdline: root=/dev/sda2 ${COMMON_CMDLINE}
+
+/Ubuntu
+  protocol: linux
+  path: boot():/ubuntu/vmlinuz
+  module_path: boot():/ubuntu/initrd.img
+  cmdline: root=/dev/sdb1 ${COMMON_CMDLINE}
+```

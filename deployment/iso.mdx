@@ -1,0 +1,98 @@
+---
+title: "Bootable ISO Creation"
+description: Creating hybrid BIOS/UEFI bootable ISO images with Limine using xorriso.
+---
+
+Limine supports creating hybrid ISO images that boot on both BIOS and UEFI systems. This requires `xorriso` and several Limine-provided binary files.
+
+<Note>
+  `xorriso` is required to create bootable ISO images with Limine. Install it via your system's package manager before proceeding.
+</Note>
+
+## Required files
+
+| File | Purpose |
+|---|---|
+| `limine-bios-cd.bin` | BIOS CD boot image |
+| `limine-uefi-cd.bin` | UEFI CD boot image |
+| `limine-bios.sys` | BIOS system file (required for BIOS boot) |
+| `limine.conf` | Limine configuration file |
+| `BOOT*.EFI` (e.g. `BOOTX64.EFI`) | EFI executable(s) for UEFI boot |
+
+`limine-bios.sys` and `limine.conf` must reside in the root, `limine/`, `boot/`, or `boot/limine/` directory of the ISO. `limine-bios-cd.bin` and `limine-uefi-cd.bin` can be placed anywhere in the ISO root.
+
+## Steps
+
+<Steps>
+  <Step title="Prepare the ISO root directory">
+    Create a directory that will become the root of the ISO and copy the required Limine files into it:
+
+    ```bash
+    mkdir -p isoroot/boot/limine
+    cp limine-bios-cd.bin   isoroot/boot/limine/
+    cp limine-uefi-cd.bin   isoroot/boot/limine/
+    cp limine-bios.sys      isoroot/boot/limine/
+    cp limine.conf          isoroot/boot/limine/
+    ```
+  </Step>
+  <Step title="Create the EFI/BOOT directory and copy EFI executables">
+    UEFI boot requires the EFI executables to be in `/EFI/BOOT/` on the ISO:
+
+    ```bash
+    mkdir -p isoroot/EFI/BOOT
+    cp BOOTX64.EFI isoroot/EFI/BOOT/
+    ```
+  </Step>
+  <Step title="Place any additional files">
+    Copy your kernel, initramfs, or any other files you want on the final ISO into `isoroot/`.
+  </Step>
+  <Step title="Run xorriso to create the ISO">
+    Run `xorriso` with the paths to both CD boot images. The paths passed to `-b` and `--efi-boot` are **relative to the ISO root directory**:
+
+    ```bash
+    xorriso -as mkisofs -R -r -J \
+            -b boot/limine/limine-bios-cd.bin \
+            -no-emul-boot -boot-load-size 4 -boot-info-table -hfsplus \
+            -apm-block-size 2048 \
+            --efi-boot boot/limine/limine-uefi-cd.bin \
+            -efi-boot-part --efi-boot-image --protective-msdos-label \
+            isoroot -o image.iso
+    ```
+
+    Adjust `boot/limine/limine-bios-cd.bin` and `boot/limine/limine-uefi-cd.bin` to match wherever you placed those files inside `isoroot/`.
+  </Step>
+  <Step title="Run limine bios-install on the generated image">
+    After the ISO is created, write the BIOS stage to it:
+
+    ```bash
+    limine bios-install image.iso
+    ```
+  </Step>
+</Steps>
+
+## Resulting directory structure
+
+```text
+isoroot/
+├── EFI/
+│   └── BOOT/
+│       └── BOOTX64.EFI
+└── boot/
+    └── limine/
+        ├── limine-bios-cd.bin
+        ├── limine-uefi-cd.bin
+        ├── limine-bios.sys
+        └── limine.conf
+```
+
+## General xorriso command reference
+
+```bash
+xorriso -as mkisofs -R -r -J -b <relative path of limine-bios-cd.bin> \
+        -no-emul-boot -boot-load-size 4 -boot-info-table -hfsplus \
+        -apm-block-size 2048 --efi-boot <relative path of limine-uefi-cd.bin> \
+        -efi-boot-part --efi-boot-image --protective-msdos-label \
+        <root directory> -o image.iso
+```
+
+Replace `<relative path of limine-bios-cd.bin>` and `<relative path of limine-uefi-cd.bin>` with the paths of those files **relative to the ISO root directory**. For example, if `limine-bios-cd.bin` is at `<root directory>/boot/limine-bios-cd.bin`, the value would be `boot/limine-bios-cd.bin`.

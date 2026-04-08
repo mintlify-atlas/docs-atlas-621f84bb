@@ -1,80 +1,98 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick start"
+description: "Get Limine booting a kernel as quickly as possible."
 ---
 
-## Get started in three steps
+This guide walks you through the minimum steps to boot a kernel using Limine on a standard x86-64 system.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install Limine">
+    Follow the [Installation](/installation) guide to obtain Limine's files, either via a binary release or by building from source.
 
-### Step 1: Set up your local environment
+    After installation, you will have access to the Limine boot files (such as `BOOTX64.EFI`, `limine-bios.sys`) and the `limine` host utility.
+  </Step>
+  <Step title="Prepare your disk">
+    Set up a partition layout suitable for your firmware target.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    **For UEFI:**
+    Create a FAT32-formatted EFI system partition (ESP). This is where the Limine EFI executable and your kernel files will reside.
 
-### Step 2: Deploy your changes
+    **For BIOS/MBR:**
+    Create an MBR-partitioned disk with at least one FAT32 partition for your boot files.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    **For BIOS/GPT:**
+    In addition to your boot partition, create a dedicated "BIOS boot" partition of at least 32 KiB on the GPT disk. Pass the 1-based partition number of this partition to `limine bios-install` as a second argument.
+  </Step>
+  <Step title="Copy Limine boot files">
+    Copy the appropriate Limine files to your prepared partition.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    **For UEFI:**
+    Copy `BOOTX64.EFI` (or the EFI executable for your architecture) to the `/EFI/BOOT/` directory of the EFI system partition.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash
+    mkdir -p /mnt/efi/EFI/BOOT
+    cp /usr/local/share/limine/BOOTX64.EFI /mnt/efi/EFI/BOOT/
+    ```
 
-### Step 3: Go live
+    **For BIOS:**
+    Copy `limine-bios.sys` to the boot partition. This file is required at runtime.
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash
+    cp /usr/local/share/limine/limine-bios.sys /mnt/boot/limine/
+    ```
+  </Step>
+  <Step title="Create a limine.conf configuration file">
+    Create a `limine.conf` file with at least one boot entry. Place it in one of the supported config file locations on the boot partition.
 
-## Next steps
+    <Note>
+      Limine searches for its configuration file in the following locations on the boot drive, in order:
 
-Now that you have your docs running, explore these key features:
+      1. `/boot/limine/limine.conf`
+      2. `/boot/limine.conf`
+      3. `/limine/limine.conf`
+      4. `/limine.conf`
 
-<CardGroup cols={2}>
+      The first file found is used; all other candidates are ignored.
+    </Note>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    The following is a minimal working `limine.conf` that boots a Linux kernel:
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ```text
+    timeout: 5
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    /My OS
+      protocol: linux
+      path: boot():/vmlinuz
+      module_path: boot():/initrd.img
+      cmdline: root=/dev/sda2 rw quiet
+    ```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    - `timeout` sets the number of seconds before the first entry boots automatically.
+    - `/My OS` is the menu entry title (the `/` prefix marks the start of an entry).
+    - `protocol: linux` selects the Linux boot protocol.
+    - `path` specifies the kernel path using the `boot()` resource, which resolves to the partition containing the config file.
+    - `module_path` specifies the initramfs.
+    - `cmdline` passes kernel command-line arguments.
 
-</CardGroup>
+    <Tip>
+      If you are writing a new kernel, consider using the **Limine boot protocol** instead of the Linux protocol. It provides richer boot information, higher-half support, and direct framebuffer setup. See the [Limine protocol](/protocols/limine) page for details.
+    </Tip>
+  </Step>
+  <Step title="Install the BIOS bootloader (BIOS only)">
+    If booting via BIOS/MBR, run the `limine bios-install` command to write Limine's stage 1 and stage 2 bootloader to the disk:
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    ```bash
+    limine bios-install /dev/sdX
+    ```
+
+    For BIOS/GPT, pass the 1-based partition number of the BIOS boot partition as the second argument:
+
+    ```bash
+    limine bios-install /dev/sdX 2
+    ```
+
+    This step is not required for UEFI — the EFI executable handles everything.
+  </Step>
+</Steps>
+
+Your system should now be able to boot using Limine. Power on (or reboot) the machine, select your boot entry, and Limine will hand off to your kernel.

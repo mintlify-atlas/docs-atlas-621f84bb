@@ -1,0 +1,81 @@
+---
+title: "Multiboot Protocol"
+description: Booting Multiboot 1 and Multiboot 2 kernels with Limine
+---
+
+Limine supports both the Multiboot 1 and Multiboot 2 boot protocols. These are open, bootloader-agnostic standards originally defined alongside GRUB. Any kernel that embeds a Multiboot header and complies with the spec can be loaded by Limine without modification.
+
+<Info>
+  Multiboot support in Limine allows you to use existing Multiboot-compliant kernels without any changes to the kernel itself.
+</Info>
+
+## Protocol Values
+
+| Protocol | `protocol` value(s) |
+|---|---|
+| Multiboot 1 | `multiboot1` or `multiboot` |
+| Multiboot 2 | `multiboot2` |
+
+The value `multiboot` is treated as an alias for `multiboot1`.
+
+## Configuration Options
+
+The following options apply to both `multiboot1` and `multiboot2` entries.
+
+| Option | Description |
+|---|---|
+| `path` / `kernel_path` | Path to the Multiboot-compliant kernel executable |
+| `module_path` | Path to a module. Can be specified multiple times for multiple modules |
+| `module_string` | String passed to the module described by the most recent `module_path` |
+| `cmdline` / `kernel_cmdline` | Kernel command line string |
+| `resolution` | Framebuffer resolution in `<width>x<height>x<bpp>` format. `<bpp>` defaults to `32` if omitted |
+| `textmode` | If `yes`, prefer CGA text mode. BIOS only |
+
+<Note>
+  The `resolution` option **overrides** any framebuffer resolution requested by the kernel's own Multiboot header. If the requested resolution is unavailable, Limine picks an alternative automatically.
+</Note>
+
+## Examples
+
+<Tabs>
+  <Tab title="Multiboot 2">
+    ```text
+    /GRUB-compatible OS
+      protocol: multiboot2
+      path: boot():/kernel.elf
+      module_path: boot():/initrd.img
+      module_string: Initial ramdisk
+      cmdline: root=/dev/sda1 rw
+    ```
+  </Tab>
+  <Tab title="Multiboot 1">
+    ```text
+    /Legacy OS
+      protocol: multiboot1
+      path: boot():/kernel.elf
+      cmdline: root=/dev/sda1
+    ```
+  </Tab>
+  <Tab title="With custom resolution">
+    Overriding the resolution the kernel requested via its Multiboot header:
+
+    ```text
+    /My OS
+      protocol: multiboot2
+      path: boot():/kernel.elf
+      resolution: 1280x720x32
+    ```
+  </Tab>
+</Tabs>
+
+## Multiboot 1 vs Multiboot 2
+
+| Feature | Multiboot 1 | Multiboot 2 |
+|---|---|---|
+| Header magic | `0x1BADB002` | `0xE85250D6` |
+| Tag-based info structures | No | Yes |
+| EFI system table passing | No | Yes |
+| Relocatable kernel support | No | Yes (optional tag) |
+| Module alignment control | No | Yes (optional tag) |
+
+Prefer **Multiboot 2** for new kernels that need to support these protocol features. Use **Multiboot 1** only for compatibility with older kernels that embed a Multiboot 1 header.

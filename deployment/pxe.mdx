@@ -1,0 +1,90 @@
+---
+title: "PXE Network Boot"
+description: Booting Limine over the network using PXE on BIOS and UEFI systems.
+---
+
+Limine supports network booting via PXE for both BIOS and UEFI firmware. A DHCP server with PXE support and a TFTP server are required in both cases.
+
+## BIOS PXE
+
+`limine-bios-pxe.bin` is the PXE boot image for BIOS systems.
+
+<Steps>
+  <Step title="Configure the DHCP server">
+    Set up a DHCP server with PXE boot support. This can be a standalone PXE-capable DHCP server or a combination of your existing DHCP server and a proxy DHCP server such as `dnsmasq`. Configure the boot filename to point to `limine-bios-pxe.bin` on your TFTP server.
+  </Step>
+  <Step title="Place files on the TFTP server">
+    Copy `limine-bios-pxe.bin`, `limine-bios.sys`, and `limine.conf` to the TFTP server's root directory (or a subdirectory, adjusting paths accordingly).
+
+    <Warning>
+      Both `limine-bios.sys` and `limine.conf` must be available on the TFTP server for BIOS PXE boot to work. Limine cannot initialize without `limine-bios.sys`.
+    </Warning>
+  </Step>
+  <Step title="Write limine.conf with tftp() paths">
+    Use the `tftp()` resource in your config file to reference files on the TFTP server. Leaving the argument empty (`tftp()`) instructs Limine to load from the server it booted from.
+
+    ```text
+    /My OS
+      protocol: linux
+      path: tftp():/vmlinuz
+      module_path: tftp():/initrd.img
+    ```
+
+    See [Paths and Macros](/configuration/paths-macros) for full documentation on the `tftp()` resource and other path formats.
+  </Step>
+</Steps>
+
+## UEFI PXE
+
+The `BOOT*.EFI` files (e.g. `BOOTX64.EFI`, `BOOTAA64.EFI`) are compatible with UEFI PXE. The setup is the same as BIOS PXE, with one difference: `limine-bios.sys` is **not** needed on the server.
+
+<Steps>
+  <Step title="Configure the DHCP server">
+    Set up a DHCP server with PXE support, pointing UEFI PXE clients to the appropriate `BOOT*.EFI` file on your TFTP server.
+  </Step>
+  <Step title="Place files on the TFTP server">
+    Copy the appropriate `BOOT*.EFI` and `limine.conf` to the TFTP server. Unlike BIOS PXE, `limine-bios.sys` is not required.
+  </Step>
+  <Step title="Write limine.conf with tftp() paths">
+    Use the same `tftp()` path format as for BIOS PXE:
+
+    ```text
+    /My OS
+      protocol: linux
+      path: tftp():/vmlinuz
+      module_path: tftp():/initrd.img
+    ```
+  </Step>
+</Steps>
+
+## The tftp() resource
+
+```text
+tftp(<server IP>):/path/to/file
+```
+
+| Argument | Behavior |
+|---|---|
+| Empty (`tftp()`) | Load from the server Limine booted from |
+| IP address | Load from the specified TFTP server |
+
+<Info>
+  When Limine is booted via PXE, the `boot()` resource acts as an alias for `tftp()`. Using `boot():/path` is equivalent to `tftp():/path` in a PXE boot context.
+</Info>
+
+## Example limine.conf for PXE boot
+
+```text
+timeout: 5
+
+/My OS
+  protocol: linux
+  path: tftp():/vmlinuz
+  module_path: tftp():/initrd.img
+  cmdline: root=/dev/nfs nfsroot=192.168.1.1:/export/root ip=dhcp
+
+/Another OS
+  protocol: limine
+  path: tftp():/kernel.elf
+  module_path: tftp():/module.tar
+```

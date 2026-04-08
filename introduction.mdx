@@ -1,0 +1,72 @@
+---
+title: "Introduction"
+description: "Limine is a modern, advanced, portable, multiprotocol bootloader and boot manager supporting a wide range of architectures and boot protocols."
+---
+
+## What is Limine?
+
+Limine (pronounced [_in limine_](https://www.merriam-webster.com/dictionary/in%20limine)) is a modern, advanced, portable, multiprotocol bootloader and boot manager. It also serves as the reference implementation for the [Limine boot protocol](https://github.com/Limine-Bootloader/limine-protocol/blob/trunk/PROTOCOL.md).
+
+Limine is designed to be minimal in footprint while supporting a broad set of boot protocols, architectures, and firmware environments — making it suitable for both hobbyist OS development and production use.
+
+## Supported architectures
+
+- IA-32 (32-bit x86)
+- x86-64
+- aarch64 (arm64)
+- riscv64
+- loongarch64
+
+<Note>
+  For 32-bit x86 systems, support is only ensured starting with Pentium Pro (i686) class CPUs. All x86-64, aarch64, riscv64, and loongarch64 (UEFI) systems are supported.
+</Note>
+
+## Supported boot protocols
+
+- **Linux** — boot Linux kernels directly
+- **Limine** — the native Limine boot protocol (recommended for new kernels)
+- **Multiboot 1** — compatible with GRUB legacy targets
+- **Multiboot 2** — compatible with GRUB2 targets
+- **Chainloading** — hand off to another bootloader or EFI application
+
+## Supported partitioning schemes
+
+- MBR
+- GPT
+- Unpartitioned media
+
+## Supported filesystems
+
+- FAT12/16/32
+- ISO9660 (CDs/DVDs)
+
+## Binary releases
+
+For convenience, pre-built binaries are distributed for every point release via `-binary` branches and tags in the Limine repository. This is the recommended approach for most users.
+
+```bash
+# Clone the latest binary release of the v11.x branch
+git clone https://github.com/Limine-Bootloader/Limine.git --branch=v11.x-binary --depth=1
+
+# Or clone a specific point release (e.g. v11.2.1)
+git clone https://github.com/Limine-Bootloader/Limine.git --branch=v11.2.1-binary --depth=1
+```
+
+All releases since 7.x follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Host utility binaries for Windows are also included in binary releases.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Set up Limine using a binary release or build it from source.
+  </Card>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Get a kernel booting with Limine in a few steps.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration/overview">
+    Learn how to write and structure `limine.conf`.
+  </Card>
+  <Card title="Boot protocols" icon="microchip" href="/protocols/limine">
+    Explore the supported boot protocols in detail.
+  </Card>
+</CardGroup>

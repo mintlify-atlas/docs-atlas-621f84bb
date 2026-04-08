@@ -1,0 +1,179 @@
+---
+title: "Global Options"
+description: All global configuration options for limine.conf, covering boot behavior, interface, terminal, and editor settings.
+---
+
+Global options can appear anywhere in `limine.conf` and are not associated with any specific menu entry. Convention is to place them at the top of the file. Option names are case-insensitive.
+
+## Miscellaneous
+
+<ParamField path="timeout" type="number | string">
+  Seconds to wait before automatically booting the default entry. Set to `no` to disable automatic boot entirely. Set to `0` to boot the default entry instantly without showing the menu.
+</ParamField>
+
+<ParamField path="quiet" type="string">
+  If set to `yes`, enables quiet mode — all screen output except panics and important warnings is suppressed. If `timeout` is not `0`, the timeout still occurs, and pressing any key during the countdown will reveal the menu and disable quiet mode.
+</ParamField>
+
+<ParamField path="serial" type="string">
+  If set to `yes`, enables serial I/O for the bootloader.
+</ParamField>
+
+<ParamField path="serial_baudrate" type="number" default="115200">
+  When `serial` is `yes`, specifies the baud rate for serial I/O. Defaults to `115200`. BIOS only — ignored with Limine UEFI.
+</ParamField>
+
+<ParamField path="global_dtb" type="path">
+  If set, Limine uses this device tree blob (DTB) instead of the firmware-provided DTB — both for itself and for any booted entry whose protocol supports DTBs, unless the entry locally overrides it with `dtb_path`.
+</ParamField>
+
+<ParamField path="default_entry" type="number | string" default="1">
+  The entry automatically selected at startup. Can be a 1-based index (e.g. `1`) or an entry path using `/` as a separator (e.g. `OSes/Arch Linux`). Literal `/`, `\`, and `#` characters in entry names must be escaped as `\/`, `\\`, and `\#`. To select the Nth duplicate among siblings with the same name, append `#N` (e.g. `Arch Linux#1` for the second entry named "Arch Linux"). Defaults to `1`.
+</ParamField>
+
+<ParamField path="remember_last_entry" type="string">
+  If set to `yes`, the bootloader remembers and re-selects the last booted entry on subsequent boots. UEFI only.
+</ParamField>
+
+<ParamField path="graphics" type="string">
+  If set to `no`, forces CGA text mode for the boot menu instead of a graphical video mode. Ignored with Limine UEFI.
+</ParamField>
+
+<ParamField path="wallpaper" type="path">
+  Path to an image file to use as the boot menu wallpaper. BMP, PNG, and JPEG formats are supported. This option can appear multiple times — if so, the wallpaper is randomly chosen from all provided paths each boot.
+</ParamField>
+
+<ParamField path="wallpaper_style" type="string" default="stretched">
+  Controls how the wallpaper image is displayed. Accepted values: `tiled`, `centered`, `stretched`. Defaults to `stretched`.
+</ParamField>
+
+<ParamField path="backdrop" type="string">
+  When `wallpaper_style` is `centered`, this sets the colour of the backdrop for screen area not covered by the image, in `RRGGBB` hex format (e.g. `1a1a2e`).
+</ParamField>
+
+<ParamField path="verbose" type="string">
+  If set to `yes`, prints additional information during the boot process. Defaults to not verbose.
+</ParamField>
+
+<ParamField path="randomise_memory" type="string">
+  If set to `yes`, randomises the contents of RAM at bootup. Useful for detecting bugs related to uninitialized memory or for security purposes. Significantly slows down boot. On BIOS, only memory below 4 GiB is randomised.
+</ParamField>
+
+<ParamField path="randomize_memory" type="string">
+  Alias of `randomise_memory`.
+</ParamField>
+
+<ParamField path="hash_mismatch_panic" type="string">
+  If set to `no`, Limine prints a warning instead of panicking when a file's BLAKE2B hash does not match the expected value in the path. Defaults to panicking on mismatch.
+</ParamField>
+
+---
+
+## Interface control
+
+<ParamField path="interface_resolution" type="string">
+  Screen resolution for the Limine interface (menu, editor, console) in `<width>x<height>` format (e.g. `1280x720`). Does not affect the booted OS. If the requested resolution is unavailable, Limine picks another automatically. Ignored in text mode.
+</ParamField>
+
+<ParamField path="interface_rotation" type="number" default="0">
+  Rotation of the Limine interface in degrees. Accepted values: `0`, `90`, `180`, `270`. Defaults to `0`.
+</ParamField>
+
+<ParamField path="interface_branding" type="string">
+  A custom string displayed at the top of the Limine interface.
+</ParamField>
+
+<ParamField path="interface_branding_colour" type="number" default="6">
+  Colour of the branding string. A value from 0 to 7 — see the colour table below. Defaults to `6` (cyan). `interface_branding_color` is an accepted alias.
+</ParamField>
+
+<ParamField path="interface_help_hidden" type="string">
+  If set to `yes`, hides the help text at the top of the screen that shows key bindings.
+</ParamField>
+
+<ParamField path="interface_help_colour" type="number" default="2">
+  Colour of the help strings. A value from 0 to 7 — see the colour table below. Defaults to `2` (green). `interface_help_color` is an accepted alias.
+</ParamField>
+
+### Colour codes
+
+| Code | Color   |
+|------|---------|
+| 0    | Black   |
+| 1    | Red     |
+| 2    | Green   |
+| 3    | Yellow  |
+| 4    | Blue    |
+| 5    | Magenta |
+| 6    | Cyan    |
+| 7    | Gray    |
+
+---
+
+## Graphical terminal
+
+These options are ignored when using text mode.
+
+<ParamField path="term_font" type="path">
+  Path to a custom font file for the menu and terminal. The font must be a code page 437 character set of 256 consecutive glyph bitmaps, expressed left-to-right (1 byte per row) and top-to-bottom (16 bytes per glyph by default). See `term_font_size` for non-default glyph heights.
+</ParamField>
+
+<ParamField path="term_font_size" type="string" default="8x16">
+  The size of each font glyph in dots, expressed as `<width>x<height>`. Must match the font file or display will be garbled. Since all fonts are assumed to be width 8, the width component is ignored. Defaults to `8x16`. Ignored if `term_font` is not set or fails to load.
+</ParamField>
+
+<ParamField path="term_font_scale" type="string" default="1x1">
+  Scaling factor for the font in the x and y directions, expressed as `<x>x<y>`. For example, `2x2` doubles the font size (useful for HiDPI displays), `2x1` makes glyphs twice as wide only. Values over `8` are not allowed.
+</ParamField>
+
+<ParamField path="term_font_spacing" type="number" default="1">
+  Horizontal spacing in pixels between glyphs. Also applies to the built-in Limine font. Defaults to `1`. `0` is allowed.
+</ParamField>
+
+<ParamField path="term_palette" type="string">
+  Colour palette for the terminal in `RRGGBB` format, as a `;`-separated list of 8 colours in this order: black, red, green, brown, blue, magenta, cyan, gray. Ignored if not using a graphical terminal.
+</ParamField>
+
+<ParamField path="term_palette_bright" type="string">
+  Bright colour palette for the terminal in `RRGGBB` format, as a `;`-separated list of 8 bright colours in this order: dark gray, bright red, bright green, yellow, bright blue, bright magenta, bright cyan, white. Ignored if not using a graphical terminal.
+</ParamField>
+
+<ParamField path="term_background" type="string">
+  Terminal text background colour in `TTRRGGBB` format, where `TT` is the transparency value.
+</ParamField>
+
+<ParamField path="term_foreground" type="string">
+  Terminal text foreground colour in `RRGGBB` format.
+</ParamField>
+
+<ParamField path="term_background_bright" type="string">
+  Terminal text background bright colour in `RRGGBB` format.
+</ParamField>
+
+<ParamField path="term_foreground_bright" type="string">
+  Terminal text foreground bright colour in `RRGGBB` format.
+</ParamField>
+
+<ParamField path="term_margin" type="number">
+  Amount of margin (in pixels) around the terminal.
+</ParamField>
+
+<ParamField path="term_margin_gradient" type="number">
+  Thickness in pixels for the gradient effect around the terminal margin.
+</ParamField>
+
+---
+
+## Editor control
+
+<ParamField path="editor_enabled" type="string" default="yes">
+  If set to `no`, the boot entry editor is not accessible. Defaults to `yes` unless a config hash is enrolled, in which case it defaults to `no`.
+</ParamField>
+
+<ParamField path="editor_highlighting" type="string" default="yes">
+  If set to `no`, syntax highlighting in the editor is disabled. Defaults to `yes`.
+</ParamField>
+
+<ParamField path="editor_validation" type="string" default="yes">
+  If set to `no`, the editor will not alert about invalid options or syntax errors. Defaults to `yes`.
+</ParamField>
